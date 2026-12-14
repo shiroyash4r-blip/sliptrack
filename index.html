@@ -1,1888 +1,526 @@
 <!DOCTYPE html>
-<html lang="th" class="light">
+<html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" id="themeColorMeta" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SlipTrack - บันทึกรายรับ-รายจ่ายจากสลิป</title>
-
-  <!-- Google Fonts: Prompt & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Prompt', 'Inter', 'sans-serif'],
-            mono: ['Inter', 'monospace'],
-          },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
-  <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-
-  <!-- Tesseract.js v5 CDN -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Finance Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
-    /* Custom Scrollbar & Base Adjustments */
-    * {
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #0f766e;
+      --income: #16a34a;
+      --expense: #dc2626;
+      --border: #e5e7eb;
     }
-    body {
-      font-family: 'Prompt', 'Inter', sans-serif;
+    body.dark {
+      --bg: #0b1120;
+      --card: #111827;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --primary: #14b8a6;
+      --income: #22c55e;
+      --expense: #f87171;
+      --border: #1f2937;
     }
-    /* Hide scrollbar for horizontal chips */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .grid { display: grid; gap: 12px; }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
     }
-    /* Custom Toast Animation */
-    @keyframes slideUp {
-      from { transform: translate(-50%, 100%); opacity: 0; }
-      to { transform: translate(-50%, 0); opacity: 1; }
+    .btn {
+      background: var(--primary); color: #fff; border: 0; border-radius: 10px;
+      padding: 9px 14px; cursor: pointer; font-weight: 600; font-size: 14px;
     }
-    .toast-enter {
-      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    .btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; font-size: 14px;
     }
-
-    /* A4 Print Styles */
+    .kpi { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .income { color: var(--income); }
+    .expense { color: var(--expense); }
+    .muted { color: var(--muted); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .toast {
+      position: fixed; bottom: 16px; right: 16px; z-index: 50;
+      background: var(--primary); color: #fff; padding: 10px 16px; border-radius: 10px;
+      display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
     @media print {
-      @page {
-        size: A4 portrait;
-        margin: 15mm;
-      }
-      body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        font-size: 11pt;
-      }
-      .no-print {
-        display: none !important;
-      }
-      #printReportArea {
-        display: block !important;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      th, td {
-        border: 1px solid #cbd5e1;
-        padding: 6px 8px;
-        text-align: left;
-      }
-      th {
-        background-color: #f1f5f9 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
+      header, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-28 transition-colors duration-200">
+<body>
+  <header>
+    <div>
+      <strong>Smart Finance Tracker</strong>
+      <div class="muted" id="autoScanStatus">Auto-Scan: ทุก 5 นาที</div>
+    </div>
+    <div class="toolbar no-print" style="margin:0;">
+      <button class="btn secondary" onclick="undo()">Undo</button>
+      <button class="btn secondary" onclick="redo()">Redo</button>
+      <button class="btn secondary" onclick="toggleTheme()">ธีม</button>
+    </div>
+  </header>
 
-  <!-- ==================== MAIN WEB APP UI (HIDDEN ON PRINT) ==================== -->
-  <div id="appContainer" class="no-print max-w-4xl mx-auto">
-
-    <!-- Top Sticky Header -->
-    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
-      <div class="flex items-center justify-between gap-2">
-        <!-- App Title & Logo -->
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">SlipTrack</h1>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">บันทึกรายจ่ายจากสลิปอัจฉริยะ</p>
-          </div>
-        </div>
-
-        <!-- Action Buttons: Undo, Redo, PWA Install, Theme, Menu -->
-        <div class="flex items-center gap-1 sm:gap-1.5">
-          <!-- Undo -->
-          <button id="btnUndo" onclick="undoAction()" disabled title="ย้อนกลับ (Undo)"
-            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-            </svg>
-          </button>
-
-          <!-- Redo -->
-          <button id="btnRedo" onclick="redoAction()" disabled title="ทำซ้ำ (Redo)"
-            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
-            </svg>
-          </button>
-
-          <!-- PWA Install Button (Hidden until available) -->
-          <button id="btnInstallPWA" onclick="installPWA()" title="ติดตั้งแอปลงหน้าจอ"
-            class="hidden px-2.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-medium items-center gap-1 hover:bg-indigo-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span class="hidden sm:inline">ติดตั้งแอป</span>
-          </button>
-
-          <!-- Dark/Light Theme Toggle -->
-          <button onclick="toggleTheme()" title="สลับโหมดสี"
-            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            <svg id="iconSun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-            <svg id="iconMoon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-            </svg>
-          </button>
-
-          <!-- Settings / Data Tools Button -->
-          <button onclick="openToolsModal()" title="จัดการหมวดหมู่ & ส่งออกข้อมูล"
-            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-            </svg>
-          </button>
-        </div>
+  <div class="container">
+    <!-- แถบสแกนสลิปและ Export -->
+    <div class="card no-print" style="margin-bottom:14px;">
+      <div class="toolbar">
+        <label class="btn">
+          เลือกสลิป / โฟลเดอร์รูปภาพ
+          <input id="slipInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple webkitdirectory directory hidden />
+        </label>
+        <label class="btn secondary">
+          เลือกไฟล์ภาพสลิป
+          <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple hidden />
+        </label>
+        <button class="btn secondary" onclick="runScanCycle(true)">สแกนไฟล์ที่เลือกตอนนี้</button>
+        <button class="btn secondary" onclick="exportCSV()">Export CSV</button>
+        <button class="btn secondary" onclick="window.print()">Export PDF / พิมพ์</button>
       </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="px-4 pt-4 space-y-5">
-
-      <!-- Quick Upload Slip Banner (Mobile-First Thumb Friendly) -->
-      <section class="bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 rounded-2xl p-4 text-white shadow-lg shadow-indigo-500/20">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="font-semibold text-base sm:text-lg flex items-center gap-2">
-              <span>สแกนสลิปโอนเงินอัตโนมัติ</span>
-              <span class="text-[10px] uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">Offline OCR</span>
-            </h2>
-            <p class="text-xs sm:text-sm text-indigo-100 mt-0.5">อัปโหลดรูปสลิปธนาคาร ระบบจะดึงยอดเงิน วันที่ ผู้รับ และธนาคารให้อัตโนมัติ</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <label for="slipFileInput" class="flex-1 sm:flex-initial cursor-pointer bg-white text-indigo-700 hover:bg-indigo-50 active:scale-95 transition font-semibold text-sm px-4 py-3 rounded-xl shadow flex items-center justify-center gap-2">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span>เลือกสลิป / ถ่ายรูป</span>
-            </label>
-            <input type="file" id="slipFileInput" accept="image/*" class="hidden" onchange="handleSlipUpload(event)" />
-
-            <button onclick="openTransactionModal()" class="bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/30 active:scale-95 transition text-white font-medium text-sm px-3.5 py-3 rounded-xl flex items-center justify-center gap-1.5" title="กรอกรายการเอง">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              <span class="hidden sm:inline">กรอกเอง</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Month Filter & Summary Cards -->
-      <section class="space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <label for="filterMonth" class="text-sm font-medium text-slate-600 dark:text-slate-300">ช่วงเวลา:</label>
-            <input type="month" id="filterMonth" onchange="renderAll()"
-              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <button onclick="setAllMonths()" id="btnAllMonths"
-              class="text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
-              ทั้งหมด
-            </button>
-          </div>
-          <button onclick="openToolsModal('export')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            <span>พิมพ์ / ส่งออก</span>
-          </button>
-        </div>
-
-        <!-- 3 Summary KPI Cards -->
-        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <!-- Income -->
-          <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm">
-            <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>รายรับ</span>
-            </div>
-            <p id="summaryIncome" class="font-mono font-bold text-sm sm:text-xl text-emerald-600 dark:text-emerald-400 truncate">฿0.00</p>
-          </div>
-
-          <!-- Expense -->
-          <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm">
-            <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
-              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-              <span>รายจ่าย</span>
-            </div>
-            <p id="summaryExpense" class="font-mono font-bold text-sm sm:text-xl text-rose-600 dark:text-rose-400 truncate">฿0.00</p>
-          </div>
-
-          <!-- Net Balance -->
-          <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm">
-            <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
-              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-              <span>คงเหลือ</span>
-            </div>
-            <p id="summaryBalance" class="font-mono font-bold text-sm sm:text-xl text-slate-800 dark:text-slate-100 truncate">฿0.00</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Dashboard Chart Section -->
-      <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold text-sm sm:text-base">สัดส่วนรายจ่ายตามหมวดหมู่</h3>
-          <button onclick="openToolsModal('categories')" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
-            + จัดการหมวดหมู่
-          </button>
-        </div>
-        <div id="chartWrapper" class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-          <div class="relative h-48 sm:h-52 flex items-center justify-center">
-            <canvas id="expenseDoughnutChart"></canvas>
-            <div id="chartEmptyState" class="hidden text-center text-xs text-slate-400">
-              ยังไม่มีข้อมูลรายจ่ายในช่วงเวลานี้
-            </div>
-          </div>
-          <!-- Custom Legend with Amount & Percentage -->
-          <div id="chartLegendList" class="space-y-2 max-h-52 overflow-y-auto pr-1 text-xs sm:text-sm">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-      </section>
-
-      <!-- Search & Filter Controls -->
-      <section class="space-y-2.5">
-        <div class="flex flex-col sm:flex-row gap-2">
-          <!-- Search Input -->
-          <div class="relative flex-1">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input type="text" id="searchInput" oninput="renderTransactionList()" placeholder="ค้นหาชื่อร้าน, ผู้รับ, ธนาคาร, หมายเหตุ..."
-              class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Type & Category Filters -->
-          <div class="flex gap-2">
-            <select id="filterType" onchange="renderTransactionList()"
-              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="all">ทุกประเภท</option>
-              <option value="expense">รายจ่าย</option>
-              <option value="income">รายรับ</option>
-            </select>
-
-            <select id="filterCategory" onchange="renderTransactionList()"
-              class="flex-1 sm:w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="all">ทุกหมวดหมู่</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- Clean Single-Row Transaction List -->
-      <section class="space-y-2">
-        <div class="flex items-center justify-between px-1">
-          <h3 class="font-semibold text-sm sm:text-base">รายการธุรกรรม</h3>
-          <span id="transactionCountBadge" class="text-xs text-slate-500 dark:text-slate-400">0 รายการ</span>
-        </div>
-
-        <div id="transactionList" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden shadow-sm">
-          <!-- Rows injected via JS -->
-        </div>
-      </section>
-
-    </main>
-
-    <!-- Floating Action Button (FAB) for Thumb Accessibility -->
-    <div class="fixed bottom-5 right-5 z-30 flex items-center gap-2">
-      <button onclick="document.getElementById('slipFileInput').click()"
-        class="h-14 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-xl shadow-indigo-600/30 flex items-center gap-2 font-semibold text-sm transition">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-        </svg>
-        <span>สแกนสลิป / เพิ่ม</span>
-      </button>
+      <div class="muted" id="scanLog">เลือกโฟลเดอร์ (เช่น Download, Pictures, Screenshots, LINE) หรือไฟล์สลิป ระบบจะคำนวณ Hash กันซ้ำและสแกนอัตโนมัติทุก 5 นาที</div>
     </div>
 
-  </div>
-
-  <!-- ==================== MODAL 1: ADD / EDIT TRANSACTION & OCR ==================== -->
-  <div id="txModal" class="no-print fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col overflow-hidden">
-
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-        <h3 id="txModalTitle" class="font-bold text-base sm:text-lg">บันทึกรายการ</h3>
-        <div class="flex items-center gap-2">
-          <label for="modalSlipReupload" class="cursor-pointer text-xs font-medium px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition">
-            อัปโหลดสลิปใหม่
-          </label>
-          <input type="file" id="modalSlipReupload" accept="image/*" class="hidden" onchange="handleSlipUpload(event)" />
-          <button onclick="closeTxModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <!-- สรุปยอด -->
+    <div class="grid grid-3" style="margin-bottom:14px;">
+      <div class="card">
+        <div class="muted">รายรับรวม</div>
+        <div class="kpi income" id="sumIncome">0.00 ฿</div>
       </div>
+      <div class="card">
+        <div class="muted">รายจ่ายรวม</div>
+        <div class="kpi expense" id="sumExpense">0.00 ฿</div>
+      </div>
+      <div class="card">
+        <div class="muted">คงเหลือสุทธิ</div>
+        <div class="kpi" id="sumBalance">0.00 ฿</div>
+      </div>
+    </div>
 
-      <!-- Modal Body (Scrollable) -->
-      <div class="p-5 overflow-y-auto space-y-4">
+    <!-- กราฟรายวันและรายเดือน -->
+    <div class="grid grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <strong>กราฟรายจ่ายรายวัน</strong>
+        <canvas id="dailyChart" height="150"></canvas>
+      </div>
+      <div class="card">
+        <strong>กราฟรายจ่ายรายเดือน</strong>
+        <canvas id="monthlyChart" height="150"></canvas>
+      </div>
+    </div>
 
-        <!-- OCR Progress & Slip Preview Box -->
-        <div id="ocrSection" class="hidden bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 space-y-2.5">
-          <div class="flex items-start gap-3">
-            <img id="slipPreviewImg" src="" alt="Slip Preview" onclick="toggleFullSlipPreview()"
-              class="w-16 h-20 object-cover rounded-xl border border-slate-300 dark:border-slate-600 cursor-zoom-in shrink-0 bg-slate-200" />
-            <div class="flex-1 min-w-0 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span id="ocrStatusLabel" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">กำลังอ่านข้อมูลจากสลิป...</span>
-                <span id="ocrPercentLabel" class="text-xs font-mono text-slate-500">0%</span>
-              </div>
-              <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                <div id="ocrProgressBar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
-              </div>
-              <p id="ocrHintText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">แตะรูปสลิปเพื่อขยายดูขนาดเต็ม</p>
-            </div>
-          </div>
-
-          <!-- Duplicate Slip Warning -->
-          <div id="duplicateWarning" class="hidden bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 rounded-xl p-2.5 text-xs flex items-start gap-2">
-            <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <div>
-              <strong class="font-semibold">พบรายการที่อาจซ้ำกัน!</strong>
-              <p id="duplicateWarningText" class="mt-0.5 opacity-90">มียอดเงิน วันที่ และเวลาตรงกับรายการที่บันทึกไว้แล้ว</p>
-            </div>
+    <!-- Top 10 รายการใช้จ่าย & AI Assistant -->
+    <div class="grid grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <strong>Top 10 รายการใช้จ่ายสูงสุด</strong>
+        <table>
+          <thead><tr><th>#</th><th>รายการ</th><th>หมวดหมู่</th><th>ยอด</th></tr></thead>
+          <tbody id="top10Body"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <strong>AI Assistant</strong>
+          <div class="no-print">
+            <span class="muted">งบ/เดือน:</span>
+            <input id="budgetInput" type="number" style="width:110px;" onchange="setBudget(this.value)" />
           </div>
         </div>
+        <ul id="aiTips" style="padding-left:18px; margin:0; line-height:1.7;"></ul>
+      </div>
+    </div>
 
-        <!-- Form -->
-        <form id="txForm" onsubmit="saveTransaction(event)" class="space-y-3.5">
-          <input type="hidden" id="txId" />
+    <!-- เพิ่มรายการด้วยตนเอง & ตารางรายการ -->
+    <div class="card no-print" style="margin-bottom:14px;">
+      <strong>เพิ่มรายการด้วยตนเอง</strong>
+      <div class="toolbar" style="margin-top:8px; margin-bottom:0;">
+        <input id="mTitle" placeholder="ชื่อรายการ" />
+        <select id="mType">
+          <option value="expense">รายจ่าย</option>
+          <option value="income">รายรับ</option>
+        </select>
+        <select id="mCategory">
+          <option>อาหาร</option>
+          <option>ค่าเดินทาง</option>
+          <option>เงินเดือน</option>
+          <option>ค่าไฟ</option>
+          <option>ค่าน้ำ</option>
+          <option>ช้อปปิ้ง</option>
+          <option>อื่นๆ</option>
+        </select>
+        <input id="mAmount" type="number" step="0.01" placeholder="จำนวนเงิน" />
+        <button class="btn" onclick="addManual()">บันทึก</button>
+      </div>
+    </div>
 
-          <!-- Type Switcher: Expense / Income -->
-          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-            <button type="button" id="btnTypeExpense" onclick="setFormType('expense')"
-              class="py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-xs">
-              รายจ่าย (-)
-            </button>
-            <button type="button" id="btnTypeIncome" onclick="setFormType('income')"
-              class="py-2 rounded-lg text-sm font-semibold transition text-slate-600 dark:text-slate-400">
-              รายรับ (+)
-            </button>
-          </div>
-          <input type="hidden" id="txType" value="expense" />
-
-          <!-- Amount -->
-          <div>
-            <label for="txAmount" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">จำนวนเงิน (บาท) *</label>
-            <input type="number" id="txAmount" step="0.01" min="0.01" required placeholder="0.00"
-              data-nav="1"
-              class="w-full font-mono text-2xl font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Title / Recipient -->
-          <div>
-            <label for="txTitle" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ชื่อรายการ / ผู้รับโอน / ร้านค้า *</label>
-            <input type="text" id="txTitle" required placeholder="เช่น ค่าอาหารกลางวัน, โอนให้ร้านค้า..."
-              data-nav="2"
-              class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Category & Bank -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="txCategory" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">หมวดหมู่</label>
-              <select id="txCategory" data-nav="3"
-                class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              </select>
-            </div>
-            <div>
-              <label for="txBank" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ธนาคาร / ช่องทาง</label>
-              <input type="text" id="txBank" list="bankSuggestions" placeholder="เช่น K PLUS, SCB"
-                data-nav="4"
-                class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <datalist id="bankSuggestions">
-                <option value="กสิกรไทย (K PLUS)"></option>
-                <option value="ไทยพาณิชย์ (SCB)"></option>
-                <option value="กรุงไทย (Krungthai)"></option>
-                <option value="กรุงเทพ (BBL)"></option>
-                <option value="กรุงศรี (BAY)"></option>
-                <option value="ทหารไทยธนชาต (ttb)"></option>
-                <option value="ออมสิน (GSB)"></option>
-                <option value="PromptPay"></option>
-                <option value="TrueMoney"></option>
-                <option value="เงินสด"></option>
-              </datalist>
-            </div>
-          </div>
-
-          <!-- Date & Time -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="txDate" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">วันที่ *</label>
-              <input type="date" id="txDate" required data-nav="5"
-                class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div>
-              <label for="txTime" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">เวลา *</label>
-              <input type="time" id="txTime" required data-nav="6"
-                class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-          </div>
-
-          <!-- Note -->
-          <div>
-            <label for="txNote" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">หมายเหตุเพิ่มเติม</label>
-            <input type="text" id="txNote" placeholder="บันทึกช่วยจำ (ถ้ามี)" data-nav="7"
-              class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Submit & Delete Actions -->
-          <div class="pt-2 flex items-center gap-2">
-            <button type="button" id="btnDeleteTx" onclick="deleteCurrentTransaction()"
-              class="hidden px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 font-semibold text-sm transition">
-              ลบ
-            </button>
-            <button type="submit" id="btnSaveTx" data-nav="8"
-              class="flex-1 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition">
-              บันทึกรายการ (Ctrl+S)
-            </button>
-          </div>
-        </form>
-
+    <div class="card">
+      <div class="toolbar">
+        <strong>รายการทั้งหมด</strong>
+        <input id="searchInput" placeholder="ค้นหารายการ / ธนาคาร / เลขอ้างอิง..." oninput="render()" />
+        <select id="filterCat" onchange="render()">
+          <option value="ทั้งหมด">ทุกหมวดหมู่</option>
+          <option>อาหาร</option><option>ค่าเดินทาง</option><option>เงินเดือน</option>
+          <option>ค่าไฟ</option><option>ค่าน้ำ</option><option>ช้อปปิ้ง</option><option>อื่นๆ</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>วันที่-เวลา</th><th>ประเภท</th><th>หมวดหมู่</th><th>รายการ</th>
+              <th>ธนาคาร</th><th>ผู้โอน / ผู้รับ</th><th>เลขอ้างอิง</th><th>จำนวนเงิน</th><th class="no-print">ลบ</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <!-- ==================== FULL SLIP IMAGE LIGHTBOX ==================== -->
-  <div id="fullSlipOverlay" onclick="toggleFullSlipPreview()" class="no-print fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 p-4 cursor-zoom-out">
-    <img id="fullSlipImg" src="" alt="Full Slip" class="max-w-full max-h-full rounded-xl shadow-2xl" />
-  </div>
+  <div class="toast" id="toast"></div>
 
-  <!-- ==================== MODAL 2: CATEGORIES & EXPORT / BACKUP TOOLS ==================== -->
-  <div id="toolsModal" class="no-print fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col overflow-hidden">
-
-      <!-- Header -->
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-        <div class="flex gap-2">
-          <button id="tabBtnCategories" onclick="switchToolsTab('categories')"
-            class="px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">
-            หมวดหมู่
-          </button>
-          <button id="tabBtnExport" onclick="switchToolsTab('export')"
-            class="px-3.5 py-1.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            ส่งออก / สำรองข้อมูล
-          </button>
-        </div>
-        <button onclick="closeToolsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Body -->
-      <div class="p-5 overflow-y-auto space-y-5">
-
-        <!-- TAB 1: MANAGE CATEGORIES -->
-        <div id="toolsTabCategories" class="space-y-4">
-          <form onsubmit="saveCategory(event)" class="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
-            <input type="hidden" id="editCatId" />
-            <p id="catFormTitle" class="text-xs font-semibold text-slate-600 dark:text-slate-300">เพิ่ม / แก้ไขหมวดหมู่</p>
-            <div class="flex items-center gap-2">
-              <input type="color" id="catColorInput" value="#6366f1"
-                class="w-11 h-11 rounded-xl cursor-pointer border-0 bg-transparent p-0 shrink-0" />
-              <input type="text" id="catNameInput" required placeholder="ชื่อหมวดหมู่ เช่น กาแฟ, สัตว์เลี้ยง..."
-                class="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shrink-0 transition">
-                บันทึก
-              </button>
-            </div>
-          </form>
-
-          <div id="categoryManageList" class="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-            <!-- Category items populated by JS -->
-          </div>
-        </div>
-
-        <!-- TAB 2: EXPORT, PRINT PDF & BACKUP/RESTORE -->
-        <div id="toolsTabExport" class="hidden space-y-4">
-          <!-- Reports -->
-          <div class="space-y-2">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400">รายงานสรุปผล</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button onclick="exportCSV()" class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 flex items-center gap-3 text-left transition">
-                <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-semibold text-sm">ส่งออกไฟล์ CSV</div>
-                  <div class="text-xs text-slate-500">เปิดใน Excel ภาษาไทยไม่เพี้ยน</div>
-                </div>
-              </button>
-
-              <button onclick="printA4Report()" class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 flex items-center gap-3 text-left transition">
-                <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-semibold text-sm">พิมพ์รายงาน PDF (A4)</div>
-                  <div class="text-xs text-slate-500">จัดหน้าตาราง A4 สะอาดตา</div>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          <!-- Backup & Restore -->
-          <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400">สำรองและกู้คืนข้อมูล (JSON)</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button onclick="backupJSON()" class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 flex items-center gap-3 text-left transition">
-                <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-semibold text-sm">Backup ข้อมูล (JSON)</div>
-                  <div class="text-xs text-slate-500">ดาวน์โหลดเก็บไว้ในเครื่อง</div>
-                </div>
-              </button>
-
-              <label for="restoreJsonInput" class="cursor-pointer p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 flex items-center gap-3 text-left transition">
-                <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-semibold text-sm">Restore ข้อมูล (JSON)</div>
-                  <div class="text-xs text-slate-500">นำเข้าไฟล์สำรองข้อมูล</div>
-                </div>
-              </label>
-              <input type="file" id="restoreJsonInput" accept=".json,application/json" class="hidden" onchange="restoreJSON(event)" />
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== A4 PRINTABLE REPORT AREA ==================== -->
-  <div id="printReportArea" class="hidden">
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1e293b; padding-bottom:10px; margin-bottom:16px;">
-      <div>
-        <h1 style="font-size:20pt; font-weight:700; margin:0;">รายงานสรุปรายรับ-รายจ่าย (SlipTrack)</h1>
-        <p id="printPeriodLabel" style="margin:4px 0 0 0; color:#475569;">ช่วงเวลา: ทั้งหมด</p>
-      </div>
-      <div style="text-align:right; font-size:9pt; color:#64748b;">
-        พิมพ์เมื่อ: <span id="printGeneratedAt"></span>
-      </div>
-    </div>
-
-    <div style="display:flex; gap:16px; margin-bottom:16px;">
-      <div style="flex:1; border:1px solid #cbd5e1; padding:10px; border-radius:6px;">
-        <div style="font-size:9pt; color:#64748b;">รายรับรวม</div>
-        <div id="printIncome" style="font-size:14pt; font-weight:700; color:#059669;">฿0.00</div>
-      </div>
-      <div style="flex:1; border:1px solid #cbd5e1; padding:10px; border-radius:6px;">
-        <div style="font-size:9pt; color:#64748b;">รายจ่ายรวม</div>
-        <div id="printExpense" style="font-size:14pt; font-weight:700; color:#e11d48;">฿0.00</div>
-      </div>
-      <div style="flex:1; border:1px solid #cbd5e1; padding:10px; border-radius:6px;">
-        <div style="font-size:9pt; color:#64748b;">ยอดคงเหลือสุทธิ</div>
-        <div id="printBalance" style="font-size:14pt; font-weight:700;">฿0.00</div>
-      </div>
-    </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th style="width:16%;">วันที่ / เวลา</th>
-          <th style="width:32%;">รายการ / ผู้รับโอน</th>
-          <th style="width:16%;">หมวดหมู่</th>
-          <th style="width:16%;">ธนาคาร</th>
-          <th style="width:20%; text-align:right;">จำนวนเงิน (บาท)</th>
-        </tr>
-      </thead>
-      <tbody id="printTableBody"></tbody>
-    </table>
-  </div>
-
-  <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toastContainer" class="no-print fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] pointer-events-none"></div>
-
-  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    /*************************************************************************
-     * 1. PWA DYNAMIC MANIFEST & INLINE SVG ICON SETUP
-     *************************************************************************/
-    (function setupPWA() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-        <defs>
-          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#6366f1"/>
-            <stop offset="100%" stop-color="#4338ca"/>
-          </linearGradient>
-        </defs>
-        <rect width="512" height="512" rx="112" fill="url(#g)"/>
-        <path d="M160 112h192a24 24 0 0 1 24 24v264l-40-24-40 24-40-24-40 24-40-24-40 24V136a24 24 0 0 1 24-24z" fill="#ffffff" opacity="0.95"/>
-        <rect x="192" y="176" width="128" height="20" rx="10" fill="#6366f1"/>
-        <rect x="192" y="224" width="96" height="20" rx="10" fill="#94a3b8"/>
-        <text x="256" y="325" font-family="sans-serif" font-weight="bold" font-size="72" text-anchor="middle" fill="#4f46e5">฿</text>
-      </svg>`;
-      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-
-      // Set apple touch icon & favicon
-      const linkIcon = document.createElement('link');
-      linkIcon.rel = 'icon';
-      linkIcon.href = iconUrl;
-      document.head.appendChild(linkIcon);
-
-      const appleIcon = document.createElement('link');
-      appleIcon.rel = 'apple-touch-icon';
-      appleIcon.href = iconUrl;
-      document.head.appendChild(appleIcon);
-
-      // Create Dynamic Web App Manifest Blob
-      const manifest = {
-        name: 'SlipTrack - บันทึกรายจ่ายจากสลิป',
-        short_name: 'SlipTrack',
-        description: 'เว็บแอปบันทึกรายรับ-รายจ่ายจากสลิปโอนเงิน ทำงานแบบ Offline',
-        start_url: location.href,
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#4f46e5',
-        icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      const manifestUrl = URL.createObjectURL(manifestBlob);
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = manifestUrl;
-      document.head.appendChild(manifestLink);
-    })();
-
-    let deferredPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      const btn = document.getElementById('btnInstallPWA');
-      btn.classList.remove('hidden');
-      btn.classList.add('flex');
-    });
-
-    async function installPWA() {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        showToast('กำลังติดตั้ง SlipTrack ลงบนหน้าจอ...', 'success');
-      }
-      deferredPrompt = null;
-      document.getElementById('btnInstallPWA').classList.add('hidden');
-    }
-
-    /*************************************************************************
-     * 2. STATE MANAGEMENT, DEFAULT CATEGORIES & HISTORY STACK (UNDO/REDO)
-     *************************************************************************/
-    const STORAGE_KEYS = {
-      TXS: 'sliptrack_transactions_v1',
-      CATS: 'sliptrack_categories_v1',
-      THEME: 'sliptrack_theme_v1'
-    };
-
-    const DEFAULT_CATEGORIES = [
-      { id: 'cat_food', name: 'อาหาร', color: '#f97316' },
-      { id: 'cat_transport', name: 'เดินทาง', color: '#3b82f6' },
-      { id: 'cat_shopping', name: 'ช้อปปิ้ง', color: '#ec4899' },
-      { id: 'cat_bills', name: 'บิล/ค่าน้ำไฟ', color: '#eab308' },
-      { id: 'cat_transfer', name: 'โอนให้คนอื่น', color: '#8b5cf6' },
-      { id: 'cat_income', name: 'เงินเดือน/รายรับ', color: '#10b981' },
-      { id: 'cat_other', name: 'อื่นๆ', color: '#64748b' }
-    ];
-
-    let state = {
-      transactions: [],
-      categories: []
-    };
-
-    // Undo / Redo Stacks storing deep snapshots of state
-    let undoStack = [];
+    const STORAGE_KEY = 'smart_finance_tracker_v1';
+    let state = loadState();
+    let historyStack = [JSON.stringify(state.transactions)];
     let redoStack = [];
-    let doughnutChart = null;
-    let currentSlipDataUrl = '';
+    let selectedFiles = [];
+    let dailyChart, monthlyChart;
+
+    function defaultState() {
+      return {
+        transactions: [],
+        processedHashes: [],
+        monthlyBudget: 15000,
+        dark: false
+      };
+    }
 
     function loadState() {
       try {
-        const savedCats = localStorage.getItem(STORAGE_KEYS.CATS);
-        state.categories = savedCats ? JSON.parse(savedCats) : [...DEFAULT_CATEGORIES];
-
-        const savedTxs = localStorage.getItem(STORAGE_KEYS.TXS);
-        state.transactions = savedTxs ? JSON.parse(savedTxs) : [];
-      } catch (err) {
-        console.error('Error loading localStorage:', err);
-        state.categories = [...DEFAULT_CATEGORIES];
-        state.transactions = [];
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch {
+        return defaultState();
       }
     }
 
-    function persistState() {
-      try {
-        localStorage.setItem(STORAGE_KEYS.TXS, JSON.stringify(state.transactions));
-        localStorage.setItem(STORAGE_KEYS.CATS, JSON.stringify(state.categories));
-      } catch (err) {
-        showToast('พื้นที่จัดเก็บในเบราว์เซอร์เต็ม กรุณาสำรองข้อมูล', 'error');
+    function saveState(pushHistory = false) {
+      if (pushHistory) {
+        historyStack.push(JSON.stringify(state.transactions));
+        redoStack = [];
       }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function pushHistory() {
-      undoStack.push(JSON.stringify(state));
-      if (undoStack.length > 30) undoStack.shift();
-      redoStack = [];
-      updateUndoRedoButtons();
+    function undo() {
+      if (historyStack.length <= 1) return;
+      redoStack.push(historyStack.pop());
+      state.transactions = JSON.parse(historyStack[historyStack.length - 1]);
+      saveState(false);
+      render();
+      showToast('ย้อนกลับรายการล่าสุดแล้ว');
     }
 
-    function undoAction() {
-      if (undoStack.length === 0) return;
-      redoStack.push(JSON.stringify(state));
-      const prev = JSON.parse(undoStack.pop());
-      state = prev;
-      persistState();
-      updateUndoRedoButtons();
-      renderAll();
-      showToast('ย้อนกลับรายการล่าสุดแล้ว (Undo)', 'info');
-    }
-
-    function redoAction() {
-      if (redoStack.length === 0) return;
-      undoStack.push(JSON.stringify(state));
-      const next = JSON.parse(redoStack.pop());
-      state = next;
-      persistState();
-      updateUndoRedoButtons();
-      renderAll();
-      showToast('ทำซ้ำรายการล่าสุดแล้ว (Redo)', 'info');
-    }
-
-    function updateUndoRedoButtons() {
-      document.getElementById('btnUndo').disabled = undoStack.length === 0;
-      document.getElementById('btnRedo').disabled = redoStack.length === 0;
-    }
-
-    /*************************************************************************
-     * 3. THEME (LIGHT / DARK MODE)
-     *************************************************************************/
-    function initTheme() {
-      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
-      applyTheme(isDark);
+    function redo() {
+      if (!redoStack.length) return;
+      const next = redoStack.pop();
+      historyStack.push(next);
+      state.transactions = JSON.parse(next);
+      saveState(false);
+      render();
+      showToast('ทำซ้ำรายการแล้ว');
     }
 
     function toggleTheme() {
-      const isDark = !document.documentElement.classList.contains('dark');
-      applyTheme(isDark);
+      state.dark = !state.dark;
+      document.body.classList.toggle('dark', state.dark);
+      saveState(false);
     }
 
-    function applyTheme(isDark) {
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-        document.getElementById('themeColorMeta').setAttribute('content', '#020617');
-        localStorage.setItem(STORAGE_KEYS.THEME, 'dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.getElementById('themeColorMeta').setAttribute('content', '#ffffff');
-        localStorage.setItem(STORAGE_KEYS.THEME, 'light');
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => (el.style.display = 'none'), 3500);
+    }
+
+    function setBudget(val) {
+      const n = parseFloat(val);
+      if (!isNaN(n) && n > 0) {
+        state.monthlyBudget = n;
+        saveState(false);
+        render();
       }
-      if (doughnutChart) renderChart(getFilteredTransactionsByMonth());
     }
 
-    /*************************************************************************
-     * 4. CLIENT-SIDE OCR (TESSERACT.JS V5) & THAI BANK SLIP PARSER
-     *************************************************************************/
-    async function handleSlipUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
+    async function sha256File(file) {
+      const buf = await file.arrayBuffer();
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
 
-      // Reset file input so selecting the same file again triggers onchange
-      event.target.value = '';
+    function detectBank(text) {
+      const u = text.toUpperCase();
+      if (u.includes('K PLUS') || text.includes('กสิกร')) return 'K PLUS';
+      if (u.includes('SCB') || text.includes('ไทยพาณิชย์')) return 'SCB Easy';
+      if (u.includes('KRUNGTHAI') || text.includes('กรุงไทย')) return 'Krungthai NEXT';
+      if (u.includes('BANGKOK BANK') || text.includes('กรุงเทพ')) return 'Bangkok Bank';
+      if (u.includes('TTB') || text.includes('ทีทีบี')) return 'ttb touch';
+      if (u.includes('KRUNGSRI') || u.includes('BAY') || text.includes('กรุงศรี')) return 'Krungsri';
+      if (u.includes('PROMPTPAY') || text.includes('พร้อมเพย์')) return 'PromptPay';
+      return 'ไม่ระบุ';
+    }
 
-      // Read preview image
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        currentSlipDataUrl = e.target.result;
-        openTransactionModal(null, true);
-        await runTesseractOCR(currentSlipDataUrl);
+    function parseSlipText(text) {
+      const amtMatch = text.match(/([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})/);
+      const amount = amtMatch ? parseFloat(amtMatch[1].replace(/,/g, '')) : 0;
+      const timeMatch = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+      const refMatch = text.match(/(?:REF|REFERENCE|อ้างอิง)[:#\s-]*([A-Z0-9-]{6,25})/i);
+      const bank = detectBank(text);
+      const type = /เงินเดือน|SALARY|รับเงิน/i.test(text) ? 'income' : 'expense';
+      const category = categorize(text, type);
+
+      const now = new Date();
+      const hh = timeMatch ? timeMatch[1].padStart(2, '0') : String(now.getHours()).padStart(2, '0');
+      const mm = timeMatch ? timeMatch[2] : String(now.getMinutes()).padStart(2, '0');
+      const isoDate = `${now.toISOString().slice(0, 10)}T${hh}:${mm}`;
+
+      return {
+        dateTime: isoDate,
+        type,
+        category,
+        title: type === 'income' ? `รับเงิน (${bank})` : `โอนออก (${bank})`,
+        bank,
+        sender: '-',
+        receiver: '-',
+        refId: refMatch ? refMatch[1] : '-',
+        amount
       };
-      reader.readAsDataURL(file);
     }
 
-    async function runTesseractOCR(imageSrc) {
-      const ocrSection = document.getElementById('ocrSection');
-      const previewImg = document.getElementById('slipPreviewImg');
-      const statusLabel = document.getElementById('ocrStatusLabel');
-      const percentLabel = document.getElementById('ocrPercentLabel');
-      const progressBar = document.getElementById('ocrProgressBar');
-      const dupWarning = document.getElementById('duplicateWarning');
-
-      ocrSection.classList.remove('hidden');
-      dupWarning.classList.add('hidden');
-      previewImg.src = imageSrc;
-      document.getElementById('fullSlipImg').src = imageSrc;
-
-      statusLabel.textContent = 'กำลังโหลดโมเดลอ่านภาษาไทย/อังกฤษ...';
-      percentLabel.textContent = '0%';
-      progressBar.style.width = '0%';
-
-      try {
-        // Preprocess image slightly (grayscale + contrast boost) for better Thai slip OCR
-        const processedImg = await preprocessImageForOCR(imageSrc);
-
-        const worker = await Tesseract.createWorker('tha+eng', 1, {
-          logger: (m) => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.round((m.progress || 0) * 100);
-              statusLabel.textContent = 'กำลังอ่านข้อความบนสลิป...';
-              percentLabel.textContent = `${pct}%`;
-              progressBar.style.width = `${pct}%`;
-            } else if (m.status) {
-              statusLabel.textContent = 'กำลังเตรียมตัวอ่านภาษาไทย...';
-            }
-          }
-        });
-
-        const { data: { text } } = await worker.recognize(processedImg);
-        await worker.terminate();
-
-        statusLabel.textContent = 'อ่านสลิปเสร็จสมบูรณ์! กรุณาตรวจสอบข้อมูล';
-        percentLabel.textContent = '100%';
-        progressBar.style.width = '100%';
-
-        // Parse Thai slip text
-        const parsed = parseThaiSlipText(text);
-        applyParsedSlipToForm(parsed);
-        checkDuplicateSlip();
-
-        // Auto-focus amount or title for rapid verification
-        const amountInput = document.getElementById('txAmount');
-        const titleInput = document.getElementById('txTitle');
-        if (!parsed.amount) {
-          amountInput.focus();
-        } else {
-          titleInput.focus();
-          titleInput.select();
-        }
-      } catch (err) {
-        console.error('OCR Error:', err);
-        statusLabel.textContent = 'ไม่สามารถอ่านข้อความอัตโนมัติได้ กรุณากรอกข้อมูลเอง';
-        progressBar.classList.replace('bg-indigo-600', 'bg-rose-500');
-        document.getElementById('txAmount').focus();
-      }
+    function categorize(text, type) {
+      const s = text.toLowerCase();
+      if (type === 'income' && /เงินเดือน|salary|payroll|โบนัส/.test(s)) return 'เงินเดือน';
+      if (/ค่าไฟ|การไฟฟ้า|mea|pea/.test(s)) return 'ค่าไฟ';
+      if (/ค่าน้ำ|การประปา|mwa|pwa/.test(s)) return 'ค่าน้ำ';
+      if (/grab|bolt|lineman|bts|mrt|น้ำมัน|ptt|bangchak|ทางด่วน/.test(s)) return 'ค่าเดินทาง';
+      if (/กาแฟ|ข้าว|ก๋วยเตี๋ยว|อาหาร|food|cafe|coffee|7-eleven|เซเว่น/.test(s)) return 'อาหาร';
+      if (/shopee|lazada|tiktok|uniqlo|ช้อปปิ้ง|shopping/.test(s)) return 'ช้อปปิ้ง';
+      return 'อื่นๆ';
     }
 
-    function preprocessImageForOCR(dataUrl) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          // Scale up small images slightly, cap huge ones
-          const maxDim = 1600;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            const ratio = Math.min(maxDim / w, maxDim / h);
-            w = Math.round(w * ratio);
-            h = Math.round(h * ratio);
-          }
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
+    function isTargetFolderPath(relPath) {
+      const p = (relPath || '').toLowerCase();
+      if (!p) return true;
+      return ['download', 'pictures', 'screenshots', 'line', 'dcim'].some(k => p.includes(k));
+    }
 
-          // Convert to high-contrast grayscale to reduce watermark noise
-          const imgData = ctx.getImageData(0, 0, w, h);
-          const d = imgData.data;
-          for (let i = 0; i < d.length; i += 4) {
-            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            // Contrast adjustment
-            const contrast = 1.25;
-            const adjusted = Math.min(255, Math.max(0, (gray - 128) * contrast + 128));
-            d[i] = d[i + 1] = d[i + 2] = adjusted;
-          }
-          ctx.putImageData(imgData, 0, 0);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
+    async function runScanCycle(manual = false) {
+      const candidates = selectedFiles.filter(f => {
+        const extOk = /\.(jpg|jpeg|png)$/i.test(f.name);
+        const pathOk = isTargetFolderPath(f.webkitRelativePath || f.name);
+        return extOk && pathOk;
       });
+
+      if (!candidates.length) {
+        if (manual) showToast('กรุณาเลือกโฟลเดอร์หรือไฟล์สลิป JPG/PNG ก่อน');
+        return;
+      }
+
+      let added = 0;
+      for (const file of candidates) {
+        const hash = await sha256File(file);
+        if (state.processedHashes.includes(hash)) continue;
+
+        document.getElementById('scanLog').textContent = `กำลังอ่าน OCR: ${file.name}...`;
+        const res = await Tesseract.recognize(file, 'tha+eng');
+        const parsed = parseSlipText(res.data.text || '');
+
+        state.processedHashes.push(hash);
+        if (parsed.amount > 0) {
+          state.transactions.unshift({
+            id: crypto.randomUUID(),
+            ...parsed,
+            imageHash: hash
+          });
+          added++;
+          showToast(`เพิ่มรายการใหม่: ${parsed.title} ${parsed.amount.toFixed(2)} ฿`);
+        }
+      }
+
+      if (added > 0) saveState(true);
+      else saveState(false);
+
+      document.getElementById('scanLog').textContent =
+        `สแกนล่าสุด ${new Date().toLocaleTimeString('th-TH')} • เพิ่มรายการใหม่ ${added} รายการ`;
+      render();
     }
 
-    function parseThaiSlipText(rawText) {
-      const text = rawText.replace(/\r/g, '\n');
-      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-      const joined = lines.join(' ');
+    document.getElementById('slipInput').addEventListener('change', e => {
+      selectedFiles = Array.from(e.target.files || []);
+      runScanCycle(true);
+    });
+    document.getElementById('fileInput').addEventListener('change', e => {
+      selectedFiles = Array.from(e.target.files || []);
+      runScanCycle(true);
+    });
 
-      // 1. Detect Bank
-      let bank = '';
-      const bankRules = [
-        { regex: /(กสิกร|k\s*plus|kbank|kasikorn)/i, name: 'กสิกรไทย (K PLUS)' },
-        { regex: /(ไทยพาณิชย์|scb|easy)/i, name: 'ไทยพาณิชย์ (SCB)' },
-        { regex: /(กรุงไทย|krungthai|next)/i, name: 'กรุงไทย (Krungthai)' },
-        { regex: /(กรุงเทพ|bangkok\s*bank|bbl)/i, name: 'กรุงเทพ (BBL)' },
-        { regex: /(กรุงศรี|krungsri|bay)/i, name: 'กรุงศรี (BAY)' },
-        { regex: /(ทหารไทย|ธนชาต|ttb)/i, name: 'ทหารไทยธนชาต (ttb)' },
-        { regex: /(ออมสิน|gsb|mymo)/i, name: 'ออมสิน (GSB)' },
-        { regex: /(truemoney|ทรูมันนี่)/i, name: 'TrueMoney' },
-        { regex: /(พร้อมเพย์|promptpay)/i, name: 'PromptPay' }
-      ];
-      for (const rule of bankRules) {
-        if (rule.regex.test(joined)) {
-          bank = rule.name;
-          break;
-        }
-      }
+    function addManual() {
+      const title = document.getElementById('mTitle').value.trim();
+      const type = document.getElementById('mType').value;
+      const category = document.getElementById('mCategory').value;
+      const amount = parseFloat(document.getElementById('mAmount').value);
+      if (!title || isNaN(amount) || amount <= 0) return showToast('กรอกชื่อรายการและจำนวนเงินให้ถูกต้อง');
 
-      // 2. Detect Amount (Look for patterns near จำนวนเงิน, THB, บาท, or decimal numbers)
-      let amount = null;
-      const amountPatterns = [
-        /(?:จำนวนเงิน|จำนวน|ยอดโอน|amount|thb|฿)\s*[:\-]?\s*([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})/i,
-        /([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})\s*(?:บาท|thb)/i,
-        /\b([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})\b/
-      ];
-      for (const pat of amountPatterns) {
-        const match = joined.match(pat);
-        if (match && match[1]) {
-          const val = parseFloat(match[1].replace(/,/g, ''));
-          // Ignore 0.00 (often fee = 0.00) unless no other amount exists
-          if (val > 0) {
-            amount = val.toFixed(2);
-            break;
-          }
-        }
-      }
+      state.transactions.unshift({
+        id: crypto.randomUUID(),
+        dateTime: new Date().toISOString().slice(0, 16),
+        type, category, title,
+        bank: 'บันทึกเอง', sender: '-', receiver: '-', refId: '-', amount
+      });
+      document.getElementById('mTitle').value = '';
+      document.getElementById('mAmount').value = '';
+      saveState(true);
+      render();
+      showToast('บันทึกรายการสำเร็จ');
+    }
 
-      // 3. Detect Date (Thai months, English months, or DD/MM/YYYY)
-      let dateStr = getTodayDateStr();
-      const thaiMonths = {
-        'ม.ค.': '01', 'มกราคม': '01', 'jan': '01',
-        'ก.พ.': '02', 'กุมภาพันธ์': '02', 'feb': '02',
-        'มี.ค.': '03', 'มีนาคม': '03', 'mar': '03',
-        'เม.ย.': '04', 'เมษายน': '04', 'apr': '04',
-        'พ.ค.': '05', 'พฤษภาคม': '05', 'may': '05',
-        'มิ.ย.': '06', 'มิถุนายน': '06', 'jun': '06',
-        'ก.ค.': '07', 'กรกฎาคม': '07', 'jul': '07',
-        'ส.ค.': '08', 'สิงหาคม': '08', 'aug': '08',
-        'ก.ย.': '09', 'กันยายน': '09', 'sep': '09',
-        'ต.ค.': '10', 'ตุลาคม': '10', 'oct': '10',
-        'พ.ย.': '11', 'พฤศจิกายน': '11', 'nov': '11',
-        'ธ.ค.': '12', 'ธันวาคม': '12', 'dec': '12'
-      };
+    function deleteTx(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState(true);
+      render();
+    }
 
-      const monthKeys = Object.keys(thaiMonths).map(k => k.replace('.', '\\.')).join('|');
-      const thaiDateRegex = new RegExp(`(\\d{1,2})\\s*(${monthKeys})\\s*(\\d{2,4})`, 'i');
-      const thaiDateMatch = joined.match(thaiDateRegex);
+    function exportCSV() {
+      const headers = ['DateTime', 'Type', 'Category', 'Title', 'Bank', 'RefId', 'Amount'];
+      const rows = state.transactions.map(t =>
+        [t.dateTime, t.type, t.category, t.title, t.bank, t.refId, t.amount].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
+      );
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smart-finance-tracker.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
 
-      if (thaiDateMatch) {
-        const day = thaiDateMatch[1].padStart(2, '0');
-        const rawMonth = thaiDateMatch[2].toLowerCase();
-        const month = thaiMonths[rawMonth] || thaiMonths[rawMonth + '.'] || '01';
-        let year = parseInt(thaiDateMatch[3], 10);
-        if (year < 100) {
-          // 2-digit year: e.g. 69 (BE -> 2569 -> 2026) or 26 (AD -> 2026)
-          year = year > 40 ? 2500 + year - 543 : 2000 + year;
-        } else if (year > 2400) {
-          year = year - 543;
-        }
-        dateStr = `${year}-${month}-${day}`;
+    function render() {
+      document.body.classList.toggle('dark', !!state.dark);
+      document.getElementById('budgetInput').value = state.monthlyBudget;
+
+      const inc = state.transactions.filter(t => t.type === 'income').reduce((a, b) => a + b.amount, 0);
+      const exp = state.transactions.filter(t => t.type !== 'income').reduce((a, b) => a + b.amount, 0);
+      const bal = inc - exp;
+
+      document.getElementById('sumIncome').textContent = `${inc.toLocaleString('th-TH', { minimumFractionDigits: 2 })} ฿`;
+      document.getElementById('sumExpense').textContent = `${exp.toLocaleString('th-TH', { minimumFractionDigits: 2 })} ฿`;
+      document.getElementById('sumBalance').textContent = `${bal.toLocaleString('th-TH', { minimumFractionDigits: 2 })} ฿`;
+
+      // Top 10 รายจ่าย
+      const top10 = state.transactions.filter(t => t.type !== 'income').sort((a, b) => b.amount - a.amount).slice(0, 10);
+      document.getElementById('top10Body').innerHTML = top10.map((t, i) =>
+        `<tr><td>${i + 1}</td><td>${t.title}</td><td>${t.category}</td><td class="expense">-${t.amount.toFixed(2)} ฿</td></tr>`
+      ).join('') || '<tr><td colspan="4" class="muted">ยังไม่มีรายการรายจ่าย</td></tr>';
+
+      // AI Assistant
+      const tips = [];
+      if (exp > state.monthlyBudget) {
+        tips.push(`แจ้งเตือน: รายจ่าย (${exp.toFixed(0)} ฿) เกินงบรายเดือน (${state.monthlyBudget.toFixed(0)} ฿) อยู่ ${(exp - state.monthlyBudget).toFixed(0)} ฿`);
       } else {
-        const slashDateMatch = joined.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-        if (slashDateMatch) {
-          const day = slashDateMatch[1].padStart(2, '0');
-          const month = slashDateMatch[2].padStart(2, '0');
-          let year = parseInt(slashDateMatch[3], 10);
-          if (year < 100) year = year > 40 ? 2500 + year - 543 : 2000 + year;
-          else if (year > 2400) year -= 543;
-          if (parseInt(month) >= 1 && parseInt(month) <= 12 && parseInt(day) >= 1 && parseInt(day) <= 31) {
-            dateStr = `${year}-${month}-${day}`;
-          }
-        }
+        tips.push(`สถานะงบ: ใช้จ่ายไปแล้ว ${state.monthlyBudget ? ((exp / state.monthlyBudget) * 100).toFixed(0) : 0}% ของงบ ${state.monthlyBudget.toFixed(0)} ฿`);
       }
-
-      // 4. Detect Time (HH:mm)
-      let timeStr = getCurrentTimeStr();
-      const timeMatch = joined.match(/\b([01]?\d|2[0-3])[:\.]([0-5]\d)(?:[:\.][0-5]\d)?\s*(?:น\.|am|pm)?/i);
-      if (timeMatch) {
-        timeStr = `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`;
+      if (bal > 0) {
+        tips.push(`คำแนะนำการออม: มีเงินคงเหลือ ${bal.toFixed(0)} ฿ แนะนำแยกเก็บออมอย่างน้อย 20% (${(bal * 0.2).toFixed(0)} ฿)`);
       }
+      document.getElementById('aiTips').innerHTML = tips.map(x => `<li>${x}</li>`).join('');
 
-      // 5. Detect Recipient / Merchant
-      let recipient = '';
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (/(?:ไปยัง|ผู้รับ|to|ชื่อบัญชี|ร้านค้า)/i.test(line)) {
-          // Extract after keyword on the same line or take the next line
-          const cleaned = line.replace(/.*(?:ไปยัง|ผู้รับ|to|ชื่อบัญชี|ร้านค้า)\s*[:\-]?\s*/i, '').trim();
-          if (cleaned.length >= 2 && !/^[xX\d\-\s]+$/.test(cleaned)) {
-            recipient = cleaned;
-            break;
-          } else if (lines[i + 1] && lines[i + 1].length >= 2) {
-            recipient = lines[i + 1];
-            break;
-          }
-        }
-      }
-      // Fallback: look for Thai titles นาย / นาง / น.ส. / บริษัท / ร้าน
-      if (!recipient) {
-        const titleLine = lines.find(l => /^(นาย|นาง|น\.ส\.|บริษัท|บจก\.|หจก\.|ร้าน|MR\.|MS\.|MRS\.)/i.test(l));
-        if (titleLine) recipient = titleLine;
-      }
-
-      // 6. Auto-suggest Category from keywords
-      let suggestedCategoryId = 'cat_transfer';
-      const combinedInfo = `${recipient} ${joined}`.toLowerCase();
-      if (/(อาหาร|ก๋วยเตี๋ยว|ข้าว|กาแฟ|cafe|coffee|amazon|starbucks|7-eleven|เซเว่น|food|grabfood|lineman|mk|kfc)/i.test(combinedInfo)) {
-        suggestedCategoryId = 'cat_food';
-      } else if (/(เดินทาง|bts|mrt|grab|bolt|น้ำมัน|ปตท|ptt|บางจาก|ทางด่วน)/i.test(combinedInfo)) {
-        suggestedCategoryId = 'cat_transport';
-      } else if (/(shopee|lazada|tiktok|central|ห้าง|shop|store|โลตัส|บิ๊กซี)/i.test(combinedInfo)) {
-        suggestedCategoryId = 'cat_shopping';
-      } else if (/(การไฟฟ้า|การประปา|ais|true|dtac|internet|เน็ต|บิล|ค่าไฟ|ค่าน้ำ)/i.test(combinedInfo)) {
-        suggestedCategoryId = 'cat_bills';
-      }
-
-      // Check if category exists in user's current categories
-      if (!state.categories.some(c => c.id === suggestedCategoryId)) {
-        suggestedCategoryId = state.categories[0]?.id || 'cat_other';
-      }
-
-      return { amount, dateStr, timeStr, recipient, bank, suggestedCategoryId };
-    }
-
-    function applyParsedSlipToForm(parsed) {
-      if (parsed.amount) document.getElementById('txAmount').value = parsed.amount;
-      if (parsed.recipient) document.getElementById('txTitle').value = parsed.recipient;
-      if (parsed.bank) document.getElementById('txBank').value = parsed.bank;
-      if (parsed.dateStr) document.getElementById('txDate').value = parsed.dateStr;
-      if (parsed.timeStr) document.getElementById('txTime').value = parsed.timeStr;
-      if (parsed.suggestedCategoryId) document.getElementById('txCategory').value = parsed.suggestedCategoryId;
-    }
-
-    function checkDuplicateSlip() {
-      const amount = parseFloat(document.getElementById('txAmount').value);
-      const date = document.getElementById('txDate').value;
-      const time = document.getElementById('txTime').value;
-      const currentId = document.getElementById('txId').value;
-
-      if (!amount || !date || !time) return;
-
-      const duplicate = state.transactions.find(tx =>
-        tx.id !== currentId &&
-        Math.abs(tx.amount - amount) < 0.01 &&
-        tx.date === date &&
-        tx.time === time
+      // ตารางรายการ
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const cat = document.getElementById('filterCat').value;
+      const list = state.transactions.filter(t =>
+        (cat === 'ทั้งหมด' || t.category === cat) &&
+        (!q || `${t.title} ${t.bank} ${t.refId} ${t.category}`.toLowerCase().includes(q))
       );
 
-      const warningEl = document.getElementById('duplicateWarning');
-      if (duplicate) {
-        document.getElementById('duplicateWarningText').textContent =
-          `พบรายการ "${duplicate.title}" ยอด ฿${formatMoney(duplicate.amount)} วันที่ ${formatThaiDate(duplicate.date)} เวลา ${duplicate.time} น. อยู่ในระบบแล้ว`;
-        warningEl.classList.remove('hidden');
-      } else {
-        warningEl.classList.add('hidden');
-      }
+      document.getElementById('txBody').innerHTML = list.map(t => `
+        <tr>
+          <td>${t.dateTime.replace('T', ' ')}</td>
+          <td class="${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? 'รายรับ' : 'รายจ่าย'}</td>
+          <td>${t.category}</td>
+          <td>${t.title}</td>
+          <td>${t.bank}</td>
+          <td>${t.sender} / ${t.receiver}</td>
+          <td>${t.refId}</td>
+          <td class="${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? '+' : '-'}${t.amount.toFixed(2)} ฿</td>
+          <td class="no-print"><button class="btn secondary" onclick="deleteTx('${t.id}')">ลบ</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="9" class="muted">ไม่พบรายการ</td></tr>';
+
+      renderCharts();
     }
 
-    /*************************************************************************
-     * 5. TRANSACTION MODAL, KEYBOARD NAVIGATION & CRUD
-     *************************************************************************/
-    function openTransactionModal(txId = null, isFromSlip = false) {
-      const modal = document.getElementById('txModal');
-      const form = document.getElementById('txForm');
-      form.reset();
-
-      populateCategorySelects();
-
-      const ocrSection = document.getElementById('ocrSection');
-      const dupWarning = document.getElementById('duplicateWarning');
-      const deleteBtn = document.getElementById('btnDeleteTx');
-
-      if (!isFromSlip) {
-        ocrSection.classList.add('hidden');
-        dupWarning.classList.add('hidden');
-        currentSlipDataUrl = '';
-      }
-
-      if (txId) {
-        const tx = state.transactions.find(t => t.id === txId);
-        if (!tx) return;
-        document.getElementById('txModalTitle').textContent = 'แก้ไขรายการ';
-        document.getElementById('txId').value = tx.id;
-        setFormType(tx.type);
-        document.getElementById('txAmount').value = tx.amount;
-        document.getElementById('txTitle').value = tx.title;
-        document.getElementById('txCategory').value = tx.categoryId;
-        document.getElementById('txBank').value = tx.bank || '';
-        document.getElementById('txDate').value = tx.date;
-        document.getElementById('txTime').value = tx.time;
-        document.getElementById('txNote').value = tx.note || '';
-        deleteBtn.classList.remove('hidden');
-      } else {
-        document.getElementById('txModalTitle').textContent = isFromSlip ? 'ตรวจสอบข้อมูลจากสลิป' : 'เพิ่มรายการใหม่';
-        document.getElementById('txId').value = '';
-        setFormType('expense');
-        document.getElementById('txDate').value = getTodayDateStr();
-        document.getElementById('txTime').value = getCurrentTimeStr();
-        deleteBtn.classList.add('hidden');
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      if (!isFromSlip) {
-        setTimeout(() => document.getElementById('txAmount').focus(), 80);
-      }
-    }
-
-    function closeTxModal() {
-      const modal = document.getElementById('txModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function toggleFullSlipPreview() {
-      const overlay = document.getElementById('fullSlipOverlay');
-      if (overlay.classList.contains('hidden')) {
-        overlay.classList.remove('hidden');
-        overlay.classList.add('flex');
-      } else {
-        overlay.classList.add('hidden');
-        overlay.classList.remove('flex');
-      }
-    }
-
-    function setFormType(type) {
-      document.getElementById('txType').value = type;
-      const btnExp = document.getElementById('btnTypeExpense');
-      const btnInc = document.getElementById('btnTypeIncome');
-
-      if (type === 'expense') {
-        btnExp.className = 'py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-xs';
-        btnInc.className = 'py-2 rounded-lg text-sm font-semibold transition text-slate-600 dark:text-slate-400';
-      } else {
-        btnInc.className = 'py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-xs';
-        btnExp.className = 'py-2 rounded-lg text-sm font-semibold transition text-slate-600 dark:text-slate-400';
-        // Auto-select income category if available
-        if (state.categories.some(c => c.id === 'cat_income')) {
-          document.getElementById('txCategory').value = 'cat_income';
+    function renderCharts() {
+      const daily = Array(31).fill(0);
+      const monthly = Array(12).fill(0);
+      state.transactions.filter(t => t.type !== 'income').forEach(t => {
+        const d = new Date(t.dateTime);
+        if (!isNaN(d)) {
+          daily[d.getDate() - 1] += t.amount;
+          monthly[d.getMonth()] += t.amount;
         }
-      }
-    }
-
-    function saveTransaction(event) {
-      event.preventDefault();
-
-      const id = document.getElementById('txId').value;
-      const type = document.getElementById('txType').value;
-      const amount = parseFloat(document.getElementById('txAmount').value);
-      const title = document.getElementById('txTitle').value.trim();
-      const categoryId = document.getElementById('txCategory').value;
-      const bank = document.getElementById('txBank').value.trim();
-      const date = document.getElementById('txDate').value;
-      const time = document.getElementById('txTime').value;
-      const note = document.getElementById('txNote').value.trim();
-
-      if (!amount || amount <= 0 || !title || !date || !time) {
-        showToast('กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน', 'error');
-        return;
-      }
-
-      pushHistory();
-
-      if (id) {
-        const idx = state.transactions.findIndex(t => t.id === id);
-        if (idx !== -1) {
-          state.transactions[idx] = {
-            ...state.transactions[idx],
-            type, amount, title, categoryId, bank, date, time, note
-          };
-          showToast('อัปเดตรายการเรียบร้อยแล้ว', 'success');
-        }
-      } else {
-        const newTx = {
-          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          type,
-          amount,
-          title,
-          categoryId,
-          bank,
-          date,
-          time,
-          note,
-          createdAt: Date.now()
-        };
-        state.transactions.unshift(newTx);
-        showToast('บันทึกรายการสำเร็จ', 'success');
-      }
-
-      persistState();
-      closeTxModal();
-      renderAll();
-    }
-
-    function deleteCurrentTransaction() {
-      const id = document.getElementById('txId').value;
-      if (!id) return;
-      deleteTransactionById(id);
-      closeTxModal();
-    }
-
-    function deleteTransactionById(id) {
-      const idx = state.transactions.findIndex(t => t.id === id);
-      if (idx === -1) return;
-      pushHistory();
-      state.transactions.splice(idx, 1);
-      persistState();
-      renderAll();
-      showToast('ลบรายการแล้ว (กด Undo เพื่อย้อนกลับได้)', 'info');
-    }
-
-    // Enter key moves to next field smoothly; Ctrl+S saves immediately
-    document.addEventListener('keydown', (e) => {
-      const txModalOpen = !document.getElementById('txModal').classList.contains('hidden');
-      if (txModalOpen) {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-          e.preventDefault();
-          document.getElementById('txForm').requestSubmit();
-          return;
-        }
-        if (e.key === 'Enter' && e.target.dataset && e.target.dataset.nav) {
-          const currentStep = parseInt(e.target.dataset.nav, 10);
-          if (currentStep < 8) {
-            e.preventDefault();
-            const nextEl = document.querySelector(`[data-nav="${currentStep + 1}"]`);
-            if (nextEl) nextEl.focus();
-          }
-        }
-        if (e.key === 'Escape') {
-          closeTxModal();
-        }
-      }
-    });
-
-    // Listen for changes to check duplicate slip in real-time
-    ['txAmount', 'txDate', 'txTime'].forEach(id => {
-      document.getElementById(id).addEventListener('change', checkDuplicateSlip);
-    });
-
-    /*************************************************************************
-     * 6. CATEGORIES MANAGEMENT MODAL
-     *************************************************************************/
-    function openToolsModal(tab = 'categories') {
-      const modal = document.getElementById('toolsModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      switchToolsTab(tab);
-      renderCategoryManageList();
-    }
-
-    function closeToolsModal() {
-      const modal = document.getElementById('toolsModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function switchToolsTab(tab) {
-      const catTab = document.getElementById('toolsTabCategories');
-      const expTab = document.getElementById('toolsTabExport');
-      const btnCat = document.getElementById('tabBtnCategories');
-      const btnExp = document.getElementById('tabBtnExport');
-
-      if (tab === 'categories') {
-        catTab.classList.remove('hidden');
-        expTab.classList.add('hidden');
-        btnCat.className = 'px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition';
-        btnExp.className = 'px-3.5 py-1.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
-      } else {
-        expTab.classList.remove('hidden');
-        catTab.classList.add('hidden');
-        btnExp.className = 'px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition';
-        btnCat.className = 'px-3.5 py-1.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
-      }
-    }
-
-    function renderCategoryManageList() {
-      const list = document.getElementById('categoryManageList');
-      list.innerHTML = state.categories.map(cat => `
-        <div class="flex items-center justify-between px-3.5 py-2.5 bg-white dark:bg-slate-900">
-          <div class="flex items-center gap-2.5">
-            <span class="w-4 h-4 rounded-full shrink-0" style="background-color: ${cat.color}"></span>
-            <span class="text-sm font-medium">${escapeHtml(cat.name)}</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <button onclick="editCategory('${cat.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="แก้ไข">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-              </svg>
-            </button>
-            ${state.categories.length > 1 ? `
-            <button onclick="deleteCategory('${cat.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="ลบ">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>` : ''}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function editCategory(id) {
-      const cat = state.categories.find(c => c.id === id);
-      if (!cat) return;
-      document.getElementById('editCatId').value = cat.id;
-      document.getElementById('catNameInput').value = cat.name;
-      document.getElementById('catColorInput').value = cat.color;
-      document.getElementById('catFormTitle').textContent = `กำลังแก้ไข: ${cat.name}`;
-      document.getElementById('catNameInput').focus();
-    }
-
-    function saveCategory(event) {
-      event.preventDefault();
-      const id = document.getElementById('editCatId').value;
-      const name = document.getElementById('catNameInput').value.trim();
-      const color = document.getElementById('catColorInput').value;
-      if (!name) return;
-
-      pushHistory();
-
-      if (id) {
-        const idx = state.categories.findIndex(c => c.id === id);
-        if (idx !== -1) {
-          state.categories[idx] = { ...state.categories[idx], name, color };
-        }
-        showToast('แก้ไขหมวดหมู่แล้ว', 'success');
-      } else {
-        state.categories.push({
-          id: 'cat_' + Date.now(),
-          name,
-          color
-        });
-        showToast('เพิ่มหมวดหมู่ใหม่แล้ว', 'success');
-      }
-
-      document.getElementById('editCatId').value = '';
-      document.getElementById('catNameInput').value = '';
-      document.getElementById('catFormTitle').textContent = 'เพิ่ม / แก้ไขหมวดหมู่';
-
-      persistState();
-      populateCategorySelects();
-      renderCategoryManageList();
-      renderAll();
-    }
-
-    function deleteCategory(id) {
-      if (state.categories.length <= 1) return;
-      pushHistory();
-      const fallbackCat = state.categories.find(c => c.id !== id);
-      // Reassign transactions using deleted category to fallback
-      state.transactions.forEach(tx => {
-        if (tx.categoryId === id) tx.categoryId = fallbackCat.id;
-      });
-      state.categories = state.categories.filter(c => c.id !== id);
-      persistState();
-      populateCategorySelects();
-      renderCategoryManageList();
-      renderAll();
-      showToast('ลบหมวดหมู่เรียบร้อย', 'info');
-    }
-
-    function populateCategorySelects() {
-      const txCatSelect = document.getElementById('txCategory');
-      const filterCatSelect = document.getElementById('filterCategory');
-      const currentFilter = filterCatSelect.value;
-
-      txCatSelect.innerHTML = state.categories.map(c =>
-        `<option value="${c.id}">${escapeHtml(c.name)}</option>`
-      ).join('');
-
-      filterCatSelect.innerHTML = `<option value="all">ทุกหมวดหมู่</option>` +
-        state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-
-      if ([...filterCatSelect.options].some(o => o.value === currentFilter)) {
-        filterCatSelect.value = currentFilter;
-      }
-    }
-
-    /*************************************************************************
-     * 7. DASHBOARD RENDERING, CHART.JS & SINGLE-ROW LIST
-     *************************************************************************/
-    function setAllMonths() {
-      document.getElementById('filterMonth').value = '';
-      renderAll();
-    }
-
-    function getFilteredTransactionsByMonth() {
-      const selectedMonth = document.getElementById('filterMonth').value; // YYYY-MM or ''
-      return state.transactions.filter(tx => {
-        if (selectedMonth && !tx.date.startsWith(selectedMonth)) return false;
-        return true;
-      });
-    }
-
-    function renderAll() {
-      populateCategorySelects();
-      const monthTxs = getFilteredTransactionsByMonth();
-      renderSummaryCards(monthTxs);
-      renderChart(monthTxs);
-      renderTransactionList();
-    }
-
-    function renderSummaryCards(txs) {
-      let income = 0;
-      let expense = 0;
-
-      txs.forEach(tx => {
-        if (tx.type === 'income') income += tx.amount;
-        else expense += tx.amount;
       });
 
-      const balance = income - expense;
-
-      document.getElementById('summaryIncome').textContent = `฿${formatMoney(income)}`;
-      document.getElementById('summaryExpense').textContent = `฿${formatMoney(expense)}`;
-
-      const balEl = document.getElementById('summaryBalance');
-      balEl.textContent = `${balance < 0 ? '-' : ''}฿${formatMoney(Math.abs(balance))}`;
-      balEl.className = `font-mono font-bold text-sm sm:text-xl truncate ${
-        balance > 0 ? 'text-indigo-600 dark:text-indigo-400' :
-        balance < 0 ? 'text-rose-600 dark:text-rose-400' :
-        'text-slate-800 dark:text-slate-100'
-      }`;
-    }
-
-    function renderChart(txs) {
-      const expenses = txs.filter(t => t.type === 'expense');
-      const totalExpense = expenses.reduce((sum, t) => sum + t.amount, 0);
-
-      const canvas = document.getElementById('expenseDoughnutChart');
-      const emptyState = document.getElementById('chartEmptyState');
-      const legendList = document.getElementById('chartLegendList');
-
-      if (expenses.length === 0 || totalExpense === 0) {
-        canvas.classList.add('hidden');
-        emptyState.classList.remove('hidden');
-        legendList.innerHTML = `<p class="text-xs text-slate-400 text-center sm:text-left">บันทึกรายจ่ายเพื่อดูกราฟสรุปสัดส่วน</p>`;
-        if (doughnutChart) {
-          doughnutChart.destroy();
-          doughnutChart = null;
-        }
-        return;
-      }
-
-      canvas.classList.remove('hidden');
-      emptyState.classList.add('hidden');
-
-      // Group by category
-      const catTotals = {};
-      expenses.forEach(tx => {
-        catTotals[tx.categoryId] = (catTotals[tx.categoryId] || 0) + tx.amount;
-      });
-
-      const items = Object.entries(catTotals)
-        .map(([catId, amount]) => {
-          const cat = state.categories.find(c => c.id === catId) || { name: 'อื่นๆ', color: '#64748b' };
-          return {
-            name: cat.name,
-            color: cat.color,
-            amount,
-            pct: ((amount / totalExpense) * 100).toFixed(1)
-          };
-        })
-        .sort((a, b) => b.amount - a.amount);
-
-      // Render Custom Legend
-      legendList.innerHTML = items.map(item => `
-        <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800/80 last:border-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${item.color}"></span>
-            <span class="truncate font-medium">${escapeHtml(item.name)}</span>
-          </div>
-          <div class="flex items-center gap-2 shrink-0 font-mono text-xs">
-            <span class="text-slate-700 dark:text-slate-200 font-semibold">฿${formatMoney(item.amount)}</span>
-            <span class="text-slate-400 w-11 text-right">${item.pct}%</span>
-          </div>
-        </div>
-      `).join('');
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const borderColor = isDark ? '#0f172a' : '#ffffff';
-
-      if (doughnutChart) {
-        doughnutChart.destroy();
-      }
-
-      doughnutChart = new Chart(canvas.getContext('2d'), {
-        type: 'doughnut',
+      if (dailyChart) dailyChart.destroy();
+      dailyChart = new Chart(document.getElementById('dailyChart'), {
+        type: 'bar',
         data: {
-          labels: items.map(i => i.name),
-          datasets: [{
-            data: items.map(i => i.amount),
-            backgroundColor: items.map(i => i.color),
-            borderColor: borderColor,
-            borderWidth: 2,
-            hoverOffset: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '66%',
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: (ctx) => {
-                  const val = ctx.raw || 0;
-                  const pct = ((val / totalExpense) * 100).toFixed(1);
-                  return ` ${ctx.label}: ฿${formatMoney(val)} (${pct}%)`;
-                }
-              }
-            }
-          }
+          labels: Array.from({ length: 31 }, (_, i) => `${i + 1}`),
+          datasets: [{ label: 'รายจ่ายรายวัน (฿)', data: daily }]
+        }
+      });
+
+      if (monthlyChart) monthlyChart.destroy();
+      monthlyChart = new Chart(document.getElementById('monthlyChart'), {
+        type: 'line',
+        data: {
+          labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+          datasets: [{ label: 'รายจ่ายรายเดือน (฿)', data: monthly, tension: 0.3 }]
         }
       });
     }
 
-    function renderTransactionList() {
-      const monthTxs = getFilteredTransactionsByMonth();
-      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
-      const typeFilter = document.getElementById('filterType').value;
-      const catFilter = document.getElementById('filterCategory').value;
-
-      const filtered = monthTxs
-        .filter(tx => {
-          if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
-          if (catFilter !== 'all' && tx.categoryId !== catFilter) return false;
-          if (keyword) {
-            const hay = `${tx.title} ${tx.bank || ''} ${tx.note || ''}`.toLowerCase();
-            if (!hay.includes(keyword)) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => {
-          const dtA = `${a.date} ${a.time}`;
-          const dtB = `${b.date} ${b.time}`;
-          return dtB.localeCompare(dtA);
-        });
-
-      document.getElementById('transactionCountBadge').textContent = `${filtered.length} รายการ`;
-      const container = document.getElementById('transactionList');
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="py-12 px-4 text-center space-y-2">
-            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">ไม่พบรายการธุรกรรม</p>
-            <p class="text-xs text-slate-400">กดปุ่ม "+ สแกนสลิป / เพิ่ม" ด้านล่างเพื่อเริ่มบันทึกรายการ</p>
-          </div>
-        `;
-        return;
+    // ตรวจสอบซ้ำทุก 5 นาที (300,000 ms) เมื่อมีการเลือกไฟล์/โฟลเดอร์ไว้
+    setInterval(() => {
+      if (selectedFiles.length > 0) {
+        runScanCycle(false);
       }
+    }, 5 * 60 * 1000);
 
-      // Clean Single-Row Transaction List
-      container.innerHTML = filtered.map(tx => {
-        const cat = state.categories.find(c => c.id === tx.categoryId) || { name: 'อื่นๆ', color: '#64748b' };
-        const isIncome = tx.type === 'income';
-        const sign = isIncome ? '+' : '-';
-        const amountClass = isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100';
-
-        return `
-          <div onclick="openTransactionModal('${tx.id}')"
-            class="group flex items-center justify-between gap-2.5 px-3.5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 active:bg-slate-100 cursor-pointer transition">
-            <!-- Left: Category Color Bar + Title & Meta -->
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              <span class="w-1.5 h-9 rounded-full shrink-0" style="background-color: ${cat.color}" title="${escapeHtml(cat.name)}"></span>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <p class="font-medium text-sm truncate text-slate-800 dark:text-slate-100">${escapeHtml(tx.title)}</p>
-                  <span class="text-[10px] px-1.5 py-0.5 rounded-md font-medium shrink-0"
-                    style="background-color: ${cat.color}20; color: ${cat.color}">
-                    ${escapeHtml(cat.name)}
-                  </span>
-                </div>
-                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-400 mt-0.5 truncate">
-                  <span>${formatShortThaiDate(tx.date)} ${tx.time}</span>
-                  ${tx.bank ? `<span>•</span><span class="truncate">${escapeHtml(tx.bank)}</span>` : ''}
-                  ${tx.note ? `<span>•</span><span class="truncate italic">${escapeHtml(tx.note)}</span>` : ''}
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Amount & Quick Delete -->
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-mono font-semibold text-sm sm:text-base ${amountClass}">
-                ${sign}฿${formatMoney(tx.amount)}
-              </span>
-              <button type="button" onclick="event.stopPropagation(); deleteTransactionById('${tx.id}')"
-                title="ลบรายการ"
-                class="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    /*************************************************************************
-     * 8. EXPORT CSV (UTF-8 BOM), A4 PDF PRINT, BACKUP & RESTORE JSON
-     *************************************************************************/
-    function exportCSV() {
-      const monthTxs = getFilteredTransactionsByMonth().sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
-      if (monthTxs.length === 0) {
-        showToast('ไม่มีรายการสำหรับส่งออก', 'error');
-        return;
-      }
-
-      const headers = ['วันที่', 'เวลา', 'ประเภท', 'รายการ/ผู้รับ', 'หมวดหมู่', 'ธนาคาร', 'จำนวนเงิน (บาท)', 'หมายเหตุ'];
-      const rows = monthTxs.map(tx => {
-        const cat = state.categories.find(c => c.id === tx.categoryId)?.name || 'อื่นๆ';
-        const typeLabel = tx.type === 'income' ? 'รายรับ' : 'รายจ่าย';
-        const signedAmt = tx.type === 'income' ? tx.amount.toFixed(2) : (-tx.amount).toFixed(2);
-        return [
-          tx.date,
-          tx.time,
-          typeLabel,
-          `"${(tx.title || '').replace(/"/g, '""')}"`,
-          `"${cat.replace(/"/g, '""')}"`,
-          `"${(tx.bank || '').replace(/"/g, '""')}"`,
-          signedAmt,
-          `"${(tx.note || '').replace(/"/g, '""')}"`
-        ].join(',');
-      });
-
-      // Add UTF-8 BOM (\uFEFF) so Thai characters render properly in Microsoft Excel
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const period = document.getElementById('filterMonth').value || 'all';
-      a.href = url;
-      a.download = `SlipTrack_Report_${period}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', 'success');
-    }
-
-    function printA4Report() {
-      closeToolsModal();
-      const monthTxs = getFilteredTransactionsByMonth().sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-      const selectedMonth = document.getElementById('filterMonth').value;
-
-      document.getElementById('printPeriodLabel').textContent = `ช่วงเวลา: ${selectedMonth || 'ทั้งหมด'}`;
-      document.getElementById('printGeneratedAt').textContent = new Date().toLocaleString('th-TH');
-
-      let income = 0;
-      let expense = 0;
-      const tbody = document.getElementById('printTableBody');
-
-      tbody.innerHTML = monthTxs.map(tx => {
-        const cat = state.categories.find(c => c.id === tx.categoryId)?.name || 'อื่นๆ';
-        if (tx.type === 'income') income += tx.amount;
-        else expense += tx.amount;
-
-        const sign = tx.type === 'income' ? '+' : '-';
-        const color = tx.type === 'income' ? '#059669' : '#e11d48';
-
-        return `
-          <tr>
-            <td>${tx.date} ${tx.time}</td>
-            <td>${escapeHtml(tx.title)} ${tx.note ? `<span style="color:#64748b;font-size:9pt;">(${escapeHtml(tx.note)})</span>` : ''}</td>
-            <td>${escapeHtml(cat)}</td>
-            <td>${escapeHtml(tx.bank || '-')}</td>
-            <td style="text-align:right; font-weight:600; color:${color};">${sign}${formatMoney(tx.amount)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      document.getElementById('printIncome').textContent = `฿${formatMoney(income)}`;
-      document.getElementById('printExpense').textContent = `฿${formatMoney(expense)}`;
-      document.getElementById('printBalance').textContent = `฿${formatMoney(income - expense)}`;
-
-      setTimeout(() => window.print(), 150);
-    }
-
-    function backupJSON() {
-      const payload = {
-        app: 'SlipTrack',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        data: state
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `SlipTrack_Backup_${getTodayDateStr()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('สำรองข้อมูล JSON เรียบร้อยแล้ว', 'success');
-    }
-
-    function restoreJSON(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      event.target.value = '';
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const importedData = parsed.data ? parsed.data : parsed;
-
-          if (!Array.isArray(importedData.transactions) || !Array.isArray(importedData.categories)) {
-            throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
-          }
-
-          pushHistory();
-          state.transactions = importedData.transactions;
-          state.categories = importedData.categories;
-          persistState();
-          renderAll();
-          closeToolsModal();
-          showToast(`กู้คืนข้อมูลสำเร็จ (${state.transactions.length} รายการ)`, 'success');
-        } catch (err) {
-          showToast('ไฟล์สำรองข้อมูลไม่ถูกต้องหรือเสียหาย', 'error');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    /*************************************************************************
-     * 9. HELPER UTILITIES
-     *************************************************************************/
-    function formatMoney(num) {
-      return Number(num || 0).toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function getTodayDateStr() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function getCurrentTimeStr() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
-    }
-
-    function formatShortThaiDate(dateStr) {
-      if (!dateStr) return '';
-      const [y, m, d] = dateStr.split('-');
-      const shortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-      const monthName = shortMonths[parseInt(m, 10) - 1] || m;
-      const thaiYearShort = String((parseInt(y, 10) + 543) % 100);
-      return `${parseInt(d, 10)} ${monthName} ${thaiYearShort}`;
-    }
-
-    function formatThaiDate(dateStr) {
-      return formatShortThaiDate(dateStr);
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    let toastTimer = null;
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        info: 'bg-slate-800 dark:bg-slate-700 text-white'
-      };
-      container.innerHTML = `
-        <div class="toast-enter px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-medium whitespace-nowrap ${colors[type] || colors.info}">
-          ${escapeHtml(message)}
-        </div>
-      `;
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        container.innerHTML = '';
-      }, 3000);
-    }
-
-    /*************************************************************************
-     * 10. INITIALIZATION
-     *************************************************************************/
-    window.addEventListener('DOMContentLoaded', () => {
-      initTheme();
-      loadState();
-      // Default filter to current month (YYYY-MM)
-      document.getElementById('filterMonth').value = getTodayDateStr().slice(0, 7);
-      updateUndoRedoButtons();
-      renderAll();
-    });
+    render();
   </script>
 </body>
 </html>
